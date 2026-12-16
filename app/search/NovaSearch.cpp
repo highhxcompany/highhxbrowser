@@ -1,3 +1,6 @@
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonDocument>
 #include <functional>
 #include <utility>
 #include <QMap>
@@ -308,7 +311,7 @@ QString NovaSearch::render(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy"
-content="default-src 'none'; style-src 'unsafe-inline';
+content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline';
 script-src 'unsafe-inline'; form-action nova:">
 <title>Nova Search</title>
 <style>
@@ -552,7 +555,81 @@ footer{
     .hero h1{font-size:48px}
 }
 </style>
-</head>
+
+<style>
+:root {
+    --accent:#2455c3;
+    --border:#e5e7eb;
+    --surface:#f5f7fa;
+}
+html[data-theme="dark"] {
+    --accent:#a6baff;
+    --border:#303641;
+    --surface:#1a1e26;
+}
+body {
+    -webkit-font-smoothing:antialiased;
+}
+.top {
+    padding:20px 5%;
+}
+.logo {
+    font-size:32px;
+    letter-spacing:6px;
+}
+.searchbox {
+    box-shadow:0 3px 14px #00000008;
+}
+.layout {
+    gap:48px;
+    padding-top:24px;
+}
+article {
+    padding:12px 0 18px;
+    margin-bottom:10px;
+}
+.site-icon {
+    width:32px;
+    height:32px;
+    overflow:hidden;
+}
+.site-icon img {
+    width:20px;
+    height:20px;
+    object-fit:contain;
+}
+h2 {
+    font-size:20px;
+    margin:8px 0 5px;
+}
+.description {
+    font-size:14px;
+    line-height:1.65;
+}
+.panel {
+    border-radius:16px;
+    box-shadow:0 4px 20px #00000004;
+}
+.domain-link {
+    font-size:13px;
+}
+button {
+    transition:background .15s;
+}
+</style>
+<style>
+.vertical-tab {
+    display:inline-block;
+    padding:9px 14px;
+    color:var(--muted);
+    border-radius:9px;
+    text-decoration:none;
+}
+.vertical-tab:hover {
+    background:var(--hover);
+    color:var(--accent);
+}
+</style></head>
 <body>
 <header>
 <div class="top">
@@ -569,6 +646,7 @@ aria-label="Clear search">×</button>
 </div>
 <nav class="nav" id="filters">
 <button data-filter="all" class="active">All</button>
+<a class="vertical-tab" id="image-search">Images</a>
 <button data-filter="video">Video websites</button>
 <button data-filter="knowledge">Knowledge</button>
 <button data-filter="code">Code</button>
@@ -655,8 +733,12 @@ aria-label="Clear search">×</button>
                 host.toHtmlEscaped() + "'>";
 
             html += "<div class='site'>"
-                "<div class='site-icon'>" +
-                host.left(1).toUpper().toHtmlEscaped() +
+                "<div class='site-icon'><img loading='lazy' "
+                "referrerpolicy='no-referrer' "
+                "alt='' src=\"https://" +
+                result.url.host().toHtmlEscaped() +
+                "/favicon.ico\" "
+                "onerror=\"this.style.display='none'\">"
                 "</div><div><div class='site-name'>" +
                 host.toHtmlEscaped() +
                 "</div><div class='url'>" +
@@ -733,9 +815,18 @@ aria-label="Clear search">×</button>
     const empty = document.getElementById('empty');
     const filters = document.getElementById('filters');
 
+    const imageSearch = document.getElementById('image-search');
+    imageSearch.href = 'nova://search/?type=images&q=' +
+        encodeURIComponent(query.value);
+
+    query.addEventListener('input', function(){
+        imageSearch.href = 'nova://search/?type=images&q=' +
+            encodeURIComponent(query.value);
+    });
+
     let filter = 'all';
     let page = 1;
-    const pageSize = 10;
+    const pageSize = 20;
 
     document.getElementById('clear').onclick = function(){
         query.value = '';
@@ -873,7 +964,13 @@ static QString canonicalKey(QUrl url) {
             name == "fbclid" ||
             name == "gclid" ||
             name == "msclkid" ||
-            name == "igshid")
+            name == "igshid" ||
+            ((host == "youtube.com" ||
+              host.endsWith(".youtube.com")) &&
+             (name == "hl" ||
+              name == "gl" ||
+              name == "persist_hl" ||
+              name == "persist_gl")))
             params.removeAllQueryItems(item.first);
     }
 
@@ -1153,6 +1250,309 @@ void NovaSearch::requestStarted(
         return;
     }
 
+
+    if (incoming.queryItemValue("type") == "images") {
+
+        QUrl target(
+            "https://commons.wikimedia.org/w/api.php"
+        );
+
+        QUrlQuery params;
+
+        params.addQueryItem("action", "query");
+        params.addQueryItem("format", "json");
+        params.addQueryItem("formatversion", "2");
+        params.addQueryItem("generator", "search");
+        params.addQueryItem("gsrsearch", query);
+        params.addQueryItem("gsrnamespace", "6");
+        params.addQueryItem("gsrlimit", "50");
+        params.addQueryItem("prop", "imageinfo");
+        params.addQueryItem("iiprop", "url|mime");
+        params.addQueryItem("iiurlwidth", "420");
+
+        bool offsetOk = false;
+
+        int offset = incoming.queryItemValue("offset")
+            .toInt(&offsetOk);
+
+        if (offsetOk && offset >= 0)
+            params.addQueryItem(
+                "gsroffset", QString::number(offset)
+            );
+
+        target.setQuery(params);
+
+        QNetworkRequest request(target);
+
+        request.setRawHeader(
+            "User-Agent",
+            "NovaBrowser/1.0 (Wikimedia image search)"
+        );
+
+        request.setTransferTimeout(10000);
+
+        request.setAttribute(
+            QNetworkRequest::RedirectPolicyAttribute,
+            QNetworkRequest::SameOriginRedirectPolicy
+        );
+
+        QPointer<QWebEngineUrlRequestJob> safe(job);
+
+        auto* reply = network.get(request);
+
+        connect(
+            job, &QObject::destroyed,
+            reply, [reply]() {
+                if (reply->isRunning())
+                    reply->abort();
+            }
+        );
+
+        connect(
+            reply, &QNetworkReply::finished,
+            this, [this, reply, safe, query]() {
+
+            QByteArray data = reply->readAll();
+
+            bool success =
+                reply->error() == QNetworkReply::NoError;
+
+            reply->deleteLater();
+
+            if (!safe)
+                return;
+
+            QJsonObject root =
+                QJsonDocument::fromJson(data).object();
+
+            QJsonArray pages =
+                root.value("query").toObject()
+                    .value("pages").toArray();
+
+            QString html = QString::fromUtf8(R"HTML(
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy"
+content="default-src 'none';
+img-src https://upload.wikimedia.org;
+style-src 'unsafe-inline'; form-action nova:">
+<title>Nova Images</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font:14px -apple-system,system-ui,sans-serif;
+ background:#fff;color:#20242b;
+}
+header{
+ position:sticky;top:0;z-index:10;
+ background:#fff;
+ border-bottom:1px solid #e5e7eb;
+ padding:22px 5%;
+}
+.top{display:flex;align-items:center;gap:28px}
+.logo{
+ font-size:30px;font-weight:850;
+ letter-spacing:5px;color:#20242b;
+}
+form{
+ display:flex;flex:1;max-width:760px;
+ border:1px solid #dce1e8;
+ background:#f5f7fa;border-radius:32px;
+ padding:6px;
+}
+input{
+ flex:1;min-width:0;border:0;
+ background:transparent;padding:12px 18px;
+ font:inherit;font-size:16px;outline:0;
+}
+button{
+ border:0;background:#2455c3;color:white;
+ border-radius:25px;padding:12px 24px;
+ cursor:pointer;font-weight:650;
+}
+nav{display:flex;gap:25px;margin-top:24px}
+a{text-decoration:none;color:#2455c3}
+.active{font-weight:700;border-bottom:2px solid;padding-bottom:10px}
+main{padding:24px 5%}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
+ gap:18px;
+}
+.tile{
+ border:1px solid #e5e7eb;
+ border-radius:14px;overflow:hidden;
+ transition:transform .15s,box-shadow .15s;
+}
+.tile:hover{
+ transform:translateY(-3px);
+ box-shadow:0 8px 24px #00000015;
+}
+.tile img{
+ display:block;width:100%;height:180px;
+ object-fit:contain;background:#f5f7fa;
+}
+.info{padding:12px;color:#20242b}
+.name{
+ overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;font-weight:600;
+}
+small{color:#717987}
+footer{text-align:center;padding:30px}
+.next{
+ display:inline-block;padding:14px 26px;
+ border:1px solid #dce1e8;border-radius:24px;
+}
+@media(prefers-color-scheme:dark){
+ body,header{background:#101217;color:#eef1f7}
+ .logo,.info,input{color:#eef1f7}
+ form,.tile img{background:#1c212a}
+ .tile,header{border-color:#303641}
+ a{color:#a6baff}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="top">
+<a class="logo" href="nova://search/">NOVA</a>
+<form action="nova://search/" method="get">
+<input type="hidden" name="type" value="images">
+<input name="q" value="{{QUERY}}" required>
+<button>Search</button>
+</form>
+</div>
+<nav>
+<a href="{{WEB}}">All</a>
+<a class="active" href="{{IMAGES}}">Images</a>
+</nav>
+</header>
+<main>
+)HTML");
+
+            auto searchLink = [&query](
+                const QString& type, int offset
+            ) {
+                QUrl url("nova://search/");
+                QUrlQuery q;
+                q.addQueryItem("q", query);
+                if (!type.isEmpty())
+                    q.addQueryItem("type", type);
+                if (offset >= 0)
+                    q.addQueryItem(
+                        "offset", QString::number(offset)
+                    );
+                url.setQuery(q);
+                return url.toString(QUrl::FullyEncoded)
+                    .toHtmlEscaped();
+            };
+
+            html.replace("{{QUERY}}", query.toHtmlEscaped());
+            html.replace("{{WEB}}", searchLink("", -1));
+            html.replace("{{IMAGES}}", searchLink("images", -1));
+
+            if (!success) {
+                html += "<p>Image provider unavailable. "
+                        "Please try again later.</p>";
+            }
+
+            QString cards;
+            int count = 0;
+
+            for (const QJsonValue& value : pages) {
+
+                QJsonObject page = value.toObject();
+
+                QJsonArray infos =
+                    page.value("imageinfo").toArray();
+
+                if (infos.isEmpty())
+                    continue;
+
+                QJsonObject info =
+                    infos.first().toObject();
+
+                QString mime =
+                    info.value("mime").toString();
+
+                if (!mime.startsWith("image/"))
+                    continue;
+
+                QUrl thumb(
+                    info.value("thumburl").toString()
+                );
+
+                if (thumb.scheme() != "https" ||
+                    thumb.host() != "upload.wikimedia.org")
+                    continue;
+
+                QUrl destination(
+                    info.value("descriptionurl").toString()
+                );
+
+                if (destination.scheme() != "https" ||
+                    destination.host() != "commons.wikimedia.org")
+                    continue;
+
+                QString title =
+                    page.value("title").toString();
+
+                if (title.startsWith("File:"))
+                    title.remove(0, 5);
+
+                cards += "<a class='tile' href=\"" +
+                    destination.toString(QUrl::FullyEncoded)
+                        .toHtmlEscaped() +
+                    "\"><img loading='lazy' alt=\"" +
+                    title.toHtmlEscaped() +
+                    "\" src=\"" +
+                    thumb.toString(QUrl::FullyEncoded)
+                        .toHtmlEscaped() +
+                    "\"><div class='info'><div class='name'>" +
+                    title.toHtmlEscaped() +
+                    "</div><small>Wikimedia Commons</small>"
+                    "</div></a>";
+
+                ++count;
+            }
+
+            html += "<p><small>" +
+                QString::number(count) +
+                " images retrieved</small></p>";
+
+            html += "<div class='grid'>" +
+                cards + "</div>";
+
+            if (count == 0 && success)
+                html += "<p>No supported images found.</p>";
+
+            QJsonObject continuation =
+                root.value("continue").toObject();
+
+            if (continuation.contains("gsroffset")) {
+                html += "<footer><a class='next' href=\"" +
+                    searchLink(
+                        "images",
+                        continuation.value("gsroffset").toInt()
+                    ) +
+                    "\">Next image results</a></footer>";
+            }
+
+            html += "</main><footer>"
+                    "Nova Images · Wikimedia Commons"
+                    "</footer></body></html>";
+
+            respond(safe.data(), html);
+        });
+
+        return;
+    }
+
     // Start with three remote pages.
     // Users can explicitly request deeper retrieval.
     bool validDepth = false;
@@ -1160,7 +1560,7 @@ void NovaSearch::requestStarted(
     int depth = incoming.queryItemValue("depth")
         .toInt(&validDepth);
 
-    depth = validDepth ? qBound(1, depth, 10) : 3;
+    depth = validDepth ? qBound(1, depth, 30) : 2;
 
     struct Provider {
         QString name;
@@ -1314,7 +1714,7 @@ void NovaSearch::requestStarted(
             query, merged, status
         );
 
-        if (depth < 10 && state->hasMore) {
+        if (depth < 30 && state->hasMore) {
             QUrl next("nova://search/");
             QUrlQuery params;
 
@@ -1322,7 +1722,7 @@ void NovaSearch::requestStarted(
 
             params.addQueryItem(
                 "depth",
-                QString::number(qMin(depth + 2, 10))
+                QString::number(qMin(depth + 5, 30))
             );
 
             next.setQuery(params);

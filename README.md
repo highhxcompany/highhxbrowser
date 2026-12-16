@@ -1,3 +1,39 @@
+Feature Purpose
+Advertiser account Individual business login
+Business profile Name, logo, website and description
+Campaign creation Create and manage advertisements
+Keyword targeting Display ads for relevant searches
+Location targeting Target relevant geographical areas
+Ad placement Sponsored search results
+Impression tracking Number of times advertisements appeared
+Click tracking Number of visitors clicking advertisements
+CTR analytics Advertisement click-through rate
+Campaign budget Control advertising expenditure
+Payment system Collect monthly payments
+Invoice generation Business payment records
+Campaign reports Demonstrate advertising performance
+Renewal system Recurring monthly revenue
+Customer support Resolve advertiser problems
+Fraud detection Prevent artificial clicks
+
+Feature Purpose
+Advertiser account Individual business login
+Business profile Name, logo, website and description
+Campaign creation Create and manage advertisements
+Keyword targeting Display ads for relevant searches
+Location targeting Target relevant geographical areas
+Ad placement Sponsored search results
+Impression tracking Number of times advertisements appeared
+Click tracking Number of visitors clicking advertisements
+CTR analytics Advertisement click-through rate
+Campaign budget Control advertising expenditure
+Payment system Collect monthly payments
+Invoice generation Business payment records
+Campaign reports Demonstrate advertising performance
+Renewal system Recurring monthly revenue
+Customer support Resolve advertiser problems
+Fraud detection Prevent artificial clicks
+
 # Nova Browser
 
 A production-quality desktop web browser built with C++20, Qt 6, and Qt WebEngine.
@@ -54,17 +90,17 @@ NovaBrowser/
 
 ## Dependencies
 
-| Dependency      | Purpose                          |
-|-----------------|----------------------------------|
-| Qt 6.5+         | Core, Gui, Widgets               |
-| Qt WebEngine    | Chromium-based rendering engine  |
-| Qt Network      | HTTP client, proxy, SSL          |
-| Qt SQL          | SQLite database access           |
-| Qt PrintSupport | Page printing                    |
-| Qt Concurrent   | Thread pool utilities            |
-| OpenSSL 3.x     | TLS/SSL certificate operations   |
-| zlib            | Compression                      |
-| SQLite          | Bundled via Qt QSQLITE driver    |
+| Dependency      | Purpose                         |
+| --------------- | ------------------------------- |
+| Qt 6.5+         | Core, Gui, Widgets              |
+| Qt WebEngine    | Chromium-based rendering engine |
+| Qt Network      | HTTP client, proxy, SSL         |
+| Qt SQL          | SQLite database access          |
+| Qt PrintSupport | Page printing                   |
+| Qt Concurrent   | Thread pool utilities           |
+| OpenSSL 3.x     | TLS/SSL certificate operations  |
+| zlib            | Compression                     |
+| SQLite          | Bundled via Qt QSQLITE driver   |
 
 ---
 
@@ -140,12 +176,14 @@ ctest --test-dir build --output-on-failure
 ## Features
 
 ### Navigation
+
 - URL bar with smart input (URL detection vs. search query routing)
 - Back / Forward / Reload / Stop / Home
 - SSL indicator (🔒 / ⚠) per tab
 - Redirect following, HTTPS enforcement
 
 ### Tabs
+
 - Unlimited tabs with title + favicon
 - Open, close, duplicate, pin, reorder (drag)
 - Background tab loading
@@ -154,44 +192,52 @@ ctest --test-dir build --output-on-failure
 - Tab context menu (pin, duplicate, close others)
 
 ### History
+
 - SQLite storage with visit count and timestamp
 - Full-text search
 - Per-entry and bulk deletion
 - Time-range clearing
 
 ### Bookmarks
+
 - Folder tree (unlimited nesting)
 - Add/remove/rename/search
 - JSON import / export
 
 ### Downloads
+
 - Concurrent downloads via QWebEngineDownloadRequest
 - Pause / Resume / Cancel
 - Progress tracking (bytes received / total)
 - Auto-save to Downloads folder
 
 ### Cookies
+
 - Persistent + session cookies via QWebEngineCookieStore
 - Per-domain viewer and deletion
 - Third-party cookie blocking toggle
 
 ### Cache
+
 - Disk cache (configurable size, default 512 MB)
 - WAL-mode SQLite for all databases
 - Clear cache / clear all browsing data dialog
 
 ### Session
+
 - Auto-save every 10 seconds (JSON)
 - Restore all tabs + active tab index on startup
 - Crash recovery (last saved session)
 
 ### Reader Mode
+
 - JavaScript content extractor: titles, headings, paragraphs, images, code blocks
 - Removes: navigation, sidebars, ads, popups
 - Dark mode support
 - Estimated reading time
 
 ### Security
+
 - HTTPS / SSL validation via QWebEngineProfile
 - Certificate inspection (CertificateManager)
 - Per-origin permissions: geolocation, microphone, camera, notifications
@@ -200,11 +246,13 @@ ctest --test-dir build --output-on-failure
 - User-accepted certificate exceptions
 
 ### Developer Tools
+
 - Open DevTools panel (F12)
 - View page source (Ctrl+U / menu)
 - Find in page (Ctrl+F)
 
 ### Settings
+
 - Homepage, search engine, download folder
 - Privacy: history, cookies, third-party blocking, Do Not Track
 - Browser: JavaScript, popups, cache size
@@ -212,27 +260,27 @@ ctest --test-dir build --output-on-failure
 
 ### Keyboard Shortcuts
 
-| Shortcut          | Action                  |
-|-------------------|-------------------------|
-| Ctrl+T            | New tab                 |
-| Ctrl+W            | Close tab               |
-| Ctrl+Shift+T      | Restore closed tab      |
-| Ctrl+L            | Focus URL bar           |
-| Ctrl+R / F5       | Reload                  |
-| Ctrl+F            | Find in page            |
-| Ctrl+H            | History                 |
-| Ctrl+D            | Bookmark current page   |
-| Ctrl+J            | Downloads               |
-| Ctrl+Tab          | Next tab                |
-| Ctrl+Shift+Tab    | Previous tab            |
-| F11               | Toggle fullscreen       |
-| F12               | Developer tools         |
-| Alt+Left          | Back                    |
-| Alt+Right         | Forward                 |
-| Ctrl+0            | Reset zoom              |
-| Ctrl++            | Zoom in                 |
-| Ctrl+-            | Zoom out                |
-| Escape            | Stop loading / close find bar |
+| Shortcut       | Action                        |
+| -------------- | ----------------------------- |
+| Ctrl+T         | New tab                       |
+| Ctrl+W         | Close tab                     |
+| Ctrl+Shift+T   | Restore closed tab            |
+| Ctrl+L         | Focus URL bar                 |
+| Ctrl+R / F5    | Reload                        |
+| Ctrl+F         | Find in page                  |
+| Ctrl+H         | History                       |
+| Ctrl+D         | Bookmark current page         |
+| Ctrl+J         | Downloads                     |
+| Ctrl+Tab       | Next tab                      |
+| Ctrl+Shift+Tab | Previous tab                  |
+| F11            | Toggle fullscreen             |
+| F12            | Developer tools               |
+| Alt+Left       | Back                          |
+| Alt+Right      | Forward                       |
+| Ctrl+0         | Reset zoom                    |
+| Ctrl++         | Zoom in                       |
+| Ctrl+-         | Zoom out                      |
+| Escape         | Stop loading / close find bar |
 
 ---
 
@@ -241,12 +289,13 @@ ctest --test-dir build --output-on-failure
 All user data is stored under the platform's app data directory:
 
 | Platform | Path                                              |
-|----------|---------------------------------------------------|
-| Linux    | `~/.local/share/Nova/NovaBrowser/`               |
-| macOS    | `~/Library/Application Support/Nova/NovaBrowser/`|
-| Windows  | `%APPDATA%\Nova\NovaBrowser\`                    |
+| -------- | ------------------------------------------------- |
+| Linux    | `~/.local/share/Nova/NovaBrowser/`                |
+| macOS    | `~/Library/Application Support/Nova/NovaBrowser/` |
+| Windows  | `%APPDATA%\Nova\NovaBrowser\`                     |
 
 Files:
+
 - `nova.db` — browsing history (SQLite, WAL mode)
 - `bookmarks.db` — bookmarks and folders (SQLite, WAL mode)
 - `session.json` — session auto-save
